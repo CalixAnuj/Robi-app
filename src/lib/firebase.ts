@@ -1,8 +1,11 @@
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { initializeApp, getApps, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithCustomToken,
   signInWithPopup,
   signOut,
@@ -169,6 +172,22 @@ export async function signInCustomTokenIfPresent(): Promise<User | null> {
 export async function signInWithGoogle(): Promise<User> {
   const ctx = initFirebase();
   if (!ctx) throw new Error('Firebase is not configured.');
+
+  // Native Android/iOS (Capacitor): use native Google Sign-In instead of popup
+  // so the WebView never gets stuck on a white screen after account selection.
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = result.credential?.idToken;
+    const accessToken = result.credential?.accessToken;
+    if (!idToken && !accessToken) {
+      throw new Error('Google Sign-In did not return a valid credential.');
+    }
+    const credential = GoogleAuthProvider.credential(idToken ?? null, accessToken);
+    const cred = await signInWithCredential(ctx.auth, credential);
+    return cred.user;
+  }
+
+  // Web browsers / PWA: use standard Firebase popup flow.
   const provider = new GoogleAuthProvider();
   const cred = await signInWithPopup(ctx.auth, provider);
   return cred.user;
@@ -176,6 +195,9 @@ export async function signInWithGoogle(): Promise<User> {
 
 export async function signOutCloud(): Promise<void> {
   const ctx = initFirebase();
+  if (Capacitor.isNativePlatform()) {
+    await FirebaseAuthentication.signOut().catch(() => {});
+  }
   if (!ctx) return;
   await signOut(ctx.auth);
 }

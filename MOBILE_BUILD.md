@@ -59,4 +59,6 @@ npx cap open ios      # Product → Archive → Distribute App
 
 - All habits, missions, schedules, vitals, XP, Gems, streaks, and Obsidian settings are stored locally first and work **100% offline** inside the installed app.
 - When you reconnect to Wi-Fi or mobile data, queued edits sync automatically with Firebase Firestore (`users/{uid}/lifeos/main`).
-- **Native Google Sign-In:** Web popup OAuth works in browsers and PWAs. For native `.apk`/`.ipa` builds shipped on app stores, register your Android SHA-1 fingerprint and iOS Bundle ID (`app.robi.lifeos`) in the Firebase Console (`river-coder-rvg3r`) and enable `@capacitor-firebase/authentication` if you want the native OS Google account sheet.
+- **Native Google Sign-In (`@capacitor-firebase/authentication`):** Already wired! When `Capacitor.isNativePlatform()` is `true`, `signInWithGoogle()` uses the native `@capacitor-firebase/authentication` Google Sign-In flow (`skipNativeAuth: false`) and bridges the returned `idToken` into the Firebase JS SDK via `GoogleAuthProvider.credential` + `signInWithCredential`, while web/PWA keeps `signInWithPopup`. When compiling natively, place:
+  - **Android:** `google-services.json` from Firebase Console (`river-coder-rvg3r`) inside `android/app/`, and add your debug/release SHA-1 fingerprint in Firebase Console → Project Settings.
+  - **iOS:** `GoogleService-Info.plist` inside `ios/App/App/`, and add its `REVERSED_CLIENT_ID` URL scheme in Xcode → Info → URL Types.
